@@ -669,7 +669,7 @@ exports.sendNewsletter = async (req, res) => {
 
 exports.getWorkExperiencePage = async (req, res) => {
     try {
-        const items = await WorkExperience.find().sort({ order: 1, startDate: -1 });
+        const items = await WorkExperience.find().sort({ order: 1, startDate: -1 }).lean();
         res.render('cms/work-experience', rd(req, { items }));
     } catch (err) {
         res.status(500).render('error', { layout: 'auth', heading: 'Error', error: err });
@@ -715,7 +715,7 @@ exports.deleteWorkExperience = async (req, res) => {
 
 exports.getSkillsPage = async (req, res) => {
     try {
-        const items = await Skill.find().sort({ order: 1, name: 1 });
+        const items = await Skill.find().sort({ order: 1, name: 1 }).lean();
         res.render('cms/skills', rd(req, { items }));
     } catch (err) {
         res.status(500).render('error', { layout: 'auth', heading: 'Error', error: err });
@@ -756,7 +756,7 @@ exports.deleteSkill = async (req, res) => {
 
 exports.getTestimonialsPage = async (req, res) => {
     try {
-        const items = await Testimonial.find().sort({ order: 1, createdAt: -1 });
+        const items = await Testimonial.find().sort({ order: 1, createdAt: -1 }).lean();
         res.render('cms/testimonials', rd(req, { items }));
     } catch (err) {
         res.status(500).render('error', { layout: 'auth', heading: 'Error', error: err });
