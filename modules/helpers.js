@@ -222,6 +222,16 @@ const percentage = function (part, total) {
     return Math.round((part / total) * 100);
 };
 
+/**
+ * Resolve a blog card cover: explicit coverImage, else first <img> in the body.
+ */
+const blogCoverImage = function (blog) {
+    if (!blog) return '';
+    if (blog.coverImage) return blog.coverImage;
+    const m = (blog.content || '').match(/<img[^>]+src\s*=\s*(?:["']([^"']+)["']|([^\s>]+))/i);
+    return m ? (m[1] || m[2]) : '';
+};
+
 const expiresOn = (createdAt, months) => {
     if (!createdAt || !months || months <= 0) {
         throw new Error('Invalid input: createdAt and months must be valid');
@@ -264,4 +274,5 @@ module.exports = {
     percentage,
     blogPreview,
     extractH1,
+    blogCoverImage,
 };

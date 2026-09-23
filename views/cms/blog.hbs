@@ -1,3 +1,27 @@
+<style>
+    /* Cover placeholder for blogs with no image (matches website behaviour) */
+    .blog-cover-placeholder {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 18px;
+        background: linear-gradient(135deg, #2c3e50 0%, #1a242f 100%);
+    }
+    .blog-cover-placeholder-title {
+        color: #fff;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.35;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        word-break: break-word;
+    }
+</style>
+
 <div class="page-header d-print-none">
     <div class="container-xl">
         <div class="row g-2 align-items-center">
@@ -50,9 +74,13 @@
             {{#each items}}
             <div class="col-12 col-sm-6 col-lg-4 d-flex">
                 <div class="card w-100">
-                    {{#if this.coverImage}}
+                    {{#if (blogCoverImage this)}}
                     <div class="img-responsive img-responsive-21x9 card-img-top"
-                        style="background-image: url('{{this.coverImage}}')"></div>
+                        style="background-image: url('{{blogCoverImage this}}')"></div>
+                    {{else}}
+                    <div class="img-responsive img-responsive-21x9 card-img-top blog-cover-placeholder">
+                        <span class="blog-cover-placeholder-title">{{#if this.title}}{{this.title}}{{else}}{{extractH1 this.content}}{{/if}}</span>
+                    </div>
                     {{/if}}
                     <div class="card-body d-flex flex-column">
                         <!-- Badges -->

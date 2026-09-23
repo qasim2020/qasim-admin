@@ -72,7 +72,7 @@ exports.getBlogPage = async (req, res) => {
                 .populate('author', 'name')
                 .populate('tags', 'name')
                 .populate('categories', 'name')
-                .sort({ createdAt: -1 })
+                .sort({ status: 1, publishedAt: -1, createdAt: -1 })
                 .skip(skip)
                 .limit(LIMIT)
                 .lean(),
