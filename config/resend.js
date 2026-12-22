@@ -3,6 +3,9 @@ const { Resend } = require('resend');
 
 let _resend = null;
 
+// Where replies go, when the sender address has no inbox
+const replyTo = () => (process.env.REPLY_TO_EMAIL ? { replyTo: process.env.REPLY_TO_EMAIL } : {});
+
 function getClient() {
     if (!_resend) {
         _resend = new Resend(process.env.RESEND_API_KEY);
@@ -23,6 +26,7 @@ async function sendEmail({ to, subject, html, text }) {
     const client = getClient();
     const { data, error } = await client.emails.send({
         from: process.env.RESEND_FROM_EMAIL,
+        ...replyTo(),
         to: Array.isArray(to) ? to : [to],
         subject,
         html,
@@ -56,6 +60,7 @@ async function sendBatch(messages, { idempotencyPrefix, onChunkSent } = {}) {
     for (let i = 0; i < messages.length; i += 100) {
         const chunk = messages.slice(i, i + 100).map((m) => ({
             from,
+            ...replyTo(),
             to: Array.isArray(m.to) ? m.to : [m.to],
             subject: m.subject,
             html: m.html,
