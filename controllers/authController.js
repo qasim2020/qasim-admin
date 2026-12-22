@@ -4,6 +4,18 @@ const crypto = require('crypto');
 const { sendEmail } = require('../config/resend');
 const { isValidEmail } = require('../modules/checkValidForm');
 
+// Reset tokens are stored hashed, so a leaked database can't be used to reset passwords.
+const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+
+// Only plain strings are accepted: an object such as { $ne: null } would be run as a query operator.
+const findUserByResetToken = async (token) => {
+    if (typeof token !== 'string' || !token) return null;
+    return User.findOne({
+        resetPasswordToken:   hashToken(token),
+        resetPasswordExpires: { $gt: new Date() },
+    });
+};
+
 // ─── Login ──────────────────────────────────────────────────────────────────
 
 exports.renderLoginPage = (req, res) => {
@@ -13,10 +25,10 @@ exports.renderLoginPage = (req, res) => {
 
 exports.login = async (req, res) => {
     try {
-        const email = (req.body.email || '').toLowerCase().trim();
+        const email = String(req.body.email || '').toLowerCase().trim();
         const { password } = req.body;
 
-        if (!isValidEmail(email) || !password) {
+        if (!isValidEmail(email) || typeof password !== 'string' || !password) {
             return res.status(400).json({ error: 'Email and password are required.' });
         }
 
@@ -30,11 +42,19 @@ exports.login = async (req, res) => {
             return res.status(401).json({ error: 'Invalid email or password.' });
         }
 
-        req.session.userId = user._id;
-        req.session.email  = user.email;
-        req.session.name   = user.name;
+        // New session ID on login, so a pre-login session ID can't be reused
+        req.session.regenerate((err) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ error: 'An error occurred. Please try again.' });
+            }
 
-        req.session.save(() => res.json({ success: true }));
+            req.session.userId = user._id;
+            req.session.email  = user.email;
+            req.session.name   = user.name;
+
+            req.session.save(() => res.json({ success: true }));
+        });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'An error occurred. Please try again.' });
@@ -49,7 +69,7 @@ exports.renderForgotPasswordPage = (req, res) => {
 
 exports.forgotPassword = async (req, res) => {
     try {
-        const email = (req.body.email || '').toLowerCase().trim();
+        const email = String(req.body.email || '').toLowerCase().trim();
 
         if (!isValidEmail(email)) {
             return res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -63,7 +83,7 @@ exports.forgotPassword = async (req, res) => {
         }
 
         const rawToken = crypto.randomBytes(32).toString('hex');
-        user.resetPasswordToken   = rawToken;
+        user.resetPasswordToken   = hashToken(rawToken);
         user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
         await user.save();
 
@@ -91,28 +111,29 @@ exports.forgotPassword = async (req, res) => {
 // ─── Reset Password ───────────────────────────────────────────────────────────
 
 exports.renderResetPasswordPage = async (req, res) => {
-    const { token } = req.query;
+    try {
+        const { token } = req.query;
+        const user = await findUserByResetToken(token);
 
-    const user = await User.findOne({
-        resetPasswordToken:   token,
-        resetPasswordExpires: { $gt: new Date() },
-    });
+        if (!user) {
+            return res.render('reset-password', {
+                layout: 'auth',
+                invalid: true,
+            });
+        }
 
-    if (!user) {
-        return res.render('reset-password', {
-            layout: 'auth',
-            invalid: true,
-        });
+        res.render('reset-password', { layout: 'auth', token });
+    } catch (error) {
+        console.error(error);
+        res.status(500).render('error', { layout: 'auth', heading: 'Server error', error: 'Please try again.' });
     }
-
-    res.render('reset-password', { layout: 'auth', token });
 };
 
 exports.resetPassword = async (req, res) => {
     try {
         const { token, password, confirmPassword } = req.body;
 
-        if (!password || password.length < 8) {
+        if (typeof password !== 'string' || password.length < 8) {
             return res.status(400).json({ error: 'Password must be at least 8 characters.' });
         }
 
@@ -120,10 +141,7 @@ exports.resetPassword = async (req, res) => {
             return res.status(400).json({ error: 'Passwords do not match.' });
         }
 
-        const user = await User.findOne({
-            resetPasswordToken:   token,
-            resetPasswordExpires: { $gt: new Date() },
-        });
+        const user = await findUserByResetToken(token);
 
         if (!user) {
             return res.status(400).json({ error: 'Reset link is invalid or has expired.' });

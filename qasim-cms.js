@@ -16,6 +16,10 @@ connectDB()
 
 const app = express();
 
+// Trust a reverse proxy on this machine for the visitor's IP (needed by rate limiting).
+// Set TRUST_PROXY to the proxy's address if it runs elsewhere.
+app.set('trust proxy', process.env.TRUST_PROXY || 'loopback');
+
 app.use(session({
     secret: process.env.SESSION_SECRET,
     resave: false,
@@ -27,7 +31,9 @@ app.use(session({
         touchAfter: 24 * 3600
     }),
     cookie: {
-        maxAge: 1000 * 60 * 60 * 24 * 7
+        maxAge: 1000 * 60 * 60 * 24 * 7,
+        sameSite: 'lax',
+        secure: 'auto' // HTTPS-only whenever the site is served over HTTPS
     }
 }));
 
