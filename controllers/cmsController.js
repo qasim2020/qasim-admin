@@ -168,7 +168,7 @@ exports.updateBlog = async (req, res) => {
         const data = { ...req.body };
         if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date();
         if (typeof data.featured === 'string') data.featured = data.featured === 'true';
-        const item = await Blog.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
+        const item = await Blog.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -226,7 +226,7 @@ exports.updateProject = async (req, res) => {
         }
         if (typeof data.featured === 'string') data.featured = data.featured === 'true';
         if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date();
-        const item = await Project.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
+        const item = await Project.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -292,7 +292,7 @@ exports.getTag = async (req, res) => {
 
 exports.updateTag = async (req, res) => {
     try {
-        const item = await Tag.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+        const item = await Tag.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -360,7 +360,7 @@ exports.getCategory = async (req, res) => {
 
 exports.updateCategory = async (req, res) => {
     try {
-        const item = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+        const item = await Category.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -435,7 +435,7 @@ exports.updateSubscriber = async (req, res) => {
     try {
         const data = { ...req.body };
         if (data.status === 'unsubscribed' && !data.unsubscribedAt) data.unsubscribedAt = new Date();
-        const item = await Subscriber.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
+        const item = await Subscriber.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -573,7 +573,7 @@ exports.updateNewsletter = async (req, res) => {
         delete data.recipientCount;
         delete data.deliveredTo;
 
-        const item = await Newsletter.findByIdAndUpdate(req.params.id, data, { new: true });
+        const item = await Newsletter.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
 };
@@ -737,7 +737,7 @@ exports.updateWorkExperience = async (req, res) => {
     try {
         const data = { ...req.body };
         if (typeof data.current === 'string') data.current = data.current === 'true';
-        const item = await WorkExperience.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
+        const item = await WorkExperience.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -778,7 +778,7 @@ exports.getSkill = async (req, res) => {
 
 exports.updateSkill = async (req, res) => {
     try {
-        const item = await Skill.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+        const item = await Skill.findByIdAndUpdate(req.params.id, req.body, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -823,7 +823,7 @@ exports.updateTestimonial = async (req, res) => {
     try {
         const data = { ...req.body };
         if (typeof data.featured === 'string') data.featured = data.featured === 'true';
-        const item = await Testimonial.findByIdAndUpdate(req.params.id, data, { new: true, runValidators: true });
+        const item = await Testimonial.findByIdAndUpdate(req.params.id, data, { returnDocument: 'after', runValidators: true });
         if (!item) return res.status(404).json({ error: 'Not found' });
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -852,7 +852,7 @@ exports.saveSiteSettings = async (req, res) => {
         const existing = await SiteSettings.findOne();
         let item;
         if (existing) {
-            item = await SiteSettings.findByIdAndUpdate(existing._id, req.body, { new: true, runValidators: true });
+            item = await SiteSettings.findByIdAndUpdate(existing._id, req.body, { returnDocument: 'after', runValidators: true });
         } else {
             item = await SiteSettings.create(req.body);
         }

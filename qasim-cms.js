@@ -8,7 +8,7 @@ const authRoutes = require("./routes/authRoutes")
 const homeRoutes = require("./routes/homeRoutes")
 const cmsRoutes = require("./routes/cmsRoutes")
 const session = require('express-session');
-const MongoStore = require("connect-mongo");
+const { default: MongoStore } = require("connect-mongo");
 const path = require('path');
 const hbsHelpers = require('./modules/helpers');
 

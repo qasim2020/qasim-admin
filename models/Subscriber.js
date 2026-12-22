@@ -18,11 +18,10 @@ const SubscriberSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-SubscriberSchema.pre('save', function (next) {
+SubscriberSchema.pre('save', function () {
     if (!this.unsubscribeToken) {
         this.unsubscribeToken = crypto.randomUUID();
     }
-    next();
 });
 
 module.exports = mongoose.model('Subscriber', SubscriberSchema);

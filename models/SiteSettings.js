@@ -18,14 +18,13 @@ const SiteSettingsSchema = new mongoose.Schema(
 );
 
 // Enforce singleton — only one document allowed
-SiteSettingsSchema.pre('save', async function (next) {
+SiteSettingsSchema.pre('save', async function () {
     if (this.isNew) {
         const count = await mongoose.model('SiteSettings').countDocuments();
         if (count > 0) {
-            return next(new Error('Only one SiteSettings document is allowed.'));
+            throw new Error('Only one SiteSettings document is allowed.');
         }
     }
-    next();
 });
 
 module.exports = mongoose.model('SiteSettings', SiteSettingsSchema);

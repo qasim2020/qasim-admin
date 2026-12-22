@@ -151,7 +151,7 @@ async function main() {
                         const tag = await TagModel.findOneAndUpdate(
                             { name: tagName },
                             { $setOnInsert: { name: tagName } },
-                            { upsert: true, new: true }
+                            { upsert: true, returnDocument: 'after' }
                         );
                         tagCache[tagName] = tag._id;
                     } else {
@@ -170,7 +170,7 @@ async function main() {
                         const cat = await CatModel.findOneAndUpdate(
                             { slug: catSlug },
                             { $setOnInsert: { name: catName, slug: catSlug, type: 'blog' } },
-                            { upsert: true, new: true }
+                            { upsert: true, returnDocument: 'after' }
                         );
                         catCache[catSlug] = cat._id;
                     } else {
