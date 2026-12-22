@@ -14,6 +14,8 @@ const NewsletterSchema = new mongoose.Schema(
         },
         sentAt: { type: Date },
         recipientCount: { type: Number },
+        // Keeps a sent campaign off the public website
+        hidden: { type: Boolean, default: false },
         // Subscribers this campaign has already reached, so a retry skips them.
         deliveredTo: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Subscriber' }],
     },

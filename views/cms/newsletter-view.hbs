@@ -13,6 +13,7 @@
                     <span>Sent {{formatDate item.sentAt}}</span>
                     <span class="text-muted">·</span>
                     <span>{{item.recipientCount}} recipient{{#if (neq item.recipientCount 1)}}s{{/if}}</span>
+                    {{#if item.hidden}}<span class="badge bg-warning-lt">Hidden from website</span>{{/if}}
                     {{else}}
                     <span class="badge bg-secondary-lt">Draft</span>
                     {{/if}}
@@ -20,6 +21,11 @@
             </div>
             <div class="col-auto ms-auto d-print-none">
                 <div class="btn-list">
+                    {{#if (eq item.status 'sent')}}
+                    <button type="button" class="btn" id="visibility-btn" data-id="{{item._id}}" data-hide="{{#if item.hidden}}false{{else}}true{{/if}}">
+                        {{#if item.hidden}}Show on website{{else}}Hide from website{{/if}}
+                    </button>
+                    {{/if}}
                     {{#unless (eq item.status 'sent')}}
                     <a href="/newsletters/{{item._id}}/edit" class="btn btn-primary">Edit</a>
                     {{/unless}}
@@ -93,3 +99,17 @@
     .blog-content blockquote { border-left: 4px solid #f59f00; padding-left: 1rem; color: #666; }
     .blog-content ul, .blog-content ol { padding-left: 1.5rem; }
 </style>
+
+<script>
+    document.getElementById('visibility-btn')?.addEventListener('click', async function () {
+        this.disabled = true;
+        const res = await fetch('/newsletters/' + this.dataset.id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hidden: this.dataset.hide === 'true' }),
+        }).catch(() => null);
+        if (res && res.ok) return window.location.reload();
+        this.disabled = false;
+        alert('Could not update the newsletter. Please try again.');
+    });
+</script>
