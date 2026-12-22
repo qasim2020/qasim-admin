@@ -65,8 +65,9 @@
                                 <input class="form-check-input" type="radio" name="recipient-mode" id="mode-all"
                                     value="all" checked onchange="onRecipientModeChange()">
                                 <span class="form-check-label">
-                                    All active subscribers
+                                    {{#if deliveredCount}}Remaining active subscribers{{else}}All active subscribers{{/if}}
                                     <span class="text-secondary">(<span id="active-count">{{activeCount}}</span>)</span>
+                                    {{#if deliveredCount}}<span class="form-check-description">Already sent to {{deliveredCount}}. They won't get it again.</span>{{/if}}
                                 </span>
                             </label>
                             <label class="form-check">
@@ -239,7 +240,7 @@
         } else {
             var count = parseInt(document.getElementById('active-count').textContent) || 0;
             if (!count) { _showError('There are no active subscribers to send to.'); return; }
-            if (!confirm('Send this campaign to all ' + count + ' active subscribers? This cannot be undone.')) return;
+            if (!confirm('Send this campaign to ' + count + ' active subscriber(s)? This cannot be undone.')) return;
         }
 
         var sendBtn = document.getElementById('send-btn');
@@ -256,6 +257,7 @@
             });
             var json = await res.json().catch(function () { return {}; });
             if (!res.ok || json.success === false) {
+                if (json.failed) document.getElementById('active-count').textContent = json.failed;
                 throw new Error(json.error || 'Failed to send campaign.');
             }
             window.location.href = '/newsletters/' + id + '/view';

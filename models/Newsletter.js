@@ -14,6 +14,8 @@ const NewsletterSchema = new mongoose.Schema(
         },
         sentAt: { type: Date },
         recipientCount: { type: Number },
+        // Subscribers this campaign has already reached, so a retry skips them.
+        deliveredTo: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Subscriber' }],
     },
     { timestamps: true }
 );

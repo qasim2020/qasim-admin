@@ -512,11 +512,13 @@ exports.getNewsletterEdit = async (req, res) => {
         if (item.status === 'sent') {
             return res.redirect(`/newsletters/${item._id}/view`);
         }
-        const activeCount = await Subscriber.countDocuments({ status: 'active' });
+        const deliveredTo = item.deliveredTo || [];
+        const activeCount = await Subscriber.countDocuments({ status: 'active', _id: { $nin: deliveredTo } });
         res.render('cms/newsletter-editor', rd(req, {
             item,
             isNew: false,
             activeCount,
+            deliveredCount: deliveredTo.length,
             title: item.title,
         }));
     } catch (err) {
@@ -545,6 +547,7 @@ exports.createNewsletter = async (req, res) => {
         data.status = 'draft';
         delete data.sentAt;
         delete data.recipientCount;
+        delete data.deliveredTo;
         const item = await Newsletter.create(data);
         res.json({ success: true, item });
     } catch (err) { errResponse(res, err); }
@@ -568,6 +571,7 @@ exports.updateNewsletter = async (req, res) => {
         delete data.status;
         delete data.sentAt;
         delete data.recipientCount;
+        delete data.deliveredTo;
 
         const item = await Newsletter.findByIdAndUpdate(req.params.id, data, { new: true });
         res.json({ success: true, item });
@@ -592,11 +596,25 @@ exports.getNewsletterRecipients = async (req, res) => {
     } catch (err) { res.status(500).json({ error: err.message }); }
 };
 
-// Compose the final HTML for one recipient, including an unsubscribe footer.
+// Hidden text at the top of the email that inboxes show next to the subject.
+function buildPreheader(previewText) {
+    const text = (previewText || '').trim();
+    if (!text) return '';
+    const escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    // Invisible padding stops inboxes from filling leftover space with body text.
+    const padding = '&#847;&zwnj;&nbsp;'.repeat(100);
+    return `<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;mso-hide:all">${escaped}${padding}</div>`;
+}
+
+// Compose the final HTML for one recipient: preview text, body and unsubscribe footer.
 function buildCampaignHtml(newsletter, subscriber) {
-    const body = newsletter.bodyHtml && newsletter.bodyHtml.trim()
+    const content = newsletter.bodyHtml && newsletter.bodyHtml.trim()
         ? newsletter.bodyHtml
         : `<h1>${newsletter.subject || ''}</h1>`;
+    const body = buildPreheader(newsletter.previewText) + content;
 
     const base = process.env.PORTFOLIO_URL;
     if (!base || !subscriber.unsubscribeToken) return body;
@@ -639,7 +657,11 @@ exports.sendNewsletter = async (req, res) => {
             return res.status(400).json({ error: 'This campaign has already been sent.' });
         }
 
-        const subscribers = await Subscriber.find({ status: 'active' });
+        // Skip anyone reached by an earlier, partly failed attempt.
+        const subscribers = await Subscriber.find({
+            status: 'active',
+            _id: { $nin: newsletter.deliveredTo },
+        }).sort({ _id: 1 });
         if (subscribers.length === 0) {
             return res.status(400).json({ error: 'No active subscribers to send to.' });
         }
@@ -650,14 +672,31 @@ exports.sendNewsletter = async (req, res) => {
             html: buildCampaignHtml(newsletter, sub),
         }));
 
-        const { sent, failed } = await sendBatch(messages);
+        const { sent, failed, error } = await sendBatch(messages, {
+            idempotencyPrefix: `newsletter-${newsletter._id}`,
+            // Save progress as we go, so an interrupted send can be resumed.
+            onChunkSent: async (start, count) => {
+                newsletter.deliveredTo.push(...subscribers.slice(start, start + count).map((s) => s._id));
+                await newsletter.save();
+            },
+        });
+
+        // Any failure keeps the campaign a draft so it can be retried.
         if (failed > 0) {
             console.warn(`Newsletter ${newsletter._id}: ${failed} failed out of ${subscribers.length}`);
+            const summary = sent > 0
+                ? `${sent} emails were sent, but ${failed} failed.`
+                : `No emails were sent (${failed} failed).`;
+            return res.status(502).json({
+                error: `${summary} Reason: ${error}. The campaign is still a draft. Send it again to retry only the failed ones.`,
+                sent,
+                failed,
+            });
         }
 
         newsletter.status = 'sent';
         newsletter.sentAt = new Date();
-        newsletter.recipientCount = subscribers.length;
+        newsletter.recipientCount = newsletter.deliveredTo.length;
         await newsletter.save();
 
         res.json({ success: true, mode, sent, failed });
